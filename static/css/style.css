@@ -12,3 +12,5 @@
 @media(max-width:560px){.chat-launcher{right:14px;bottom:14px;width:56px;height:56px;padding:0}.chat-panel{right:10px;bottom:76px;width:calc(100vw - 20px);height:min(88vh,760px);border-radius:16px}}
 
 @media(max-width:560px){.chat-context{max-height:56%}.chat-farm-form select,.chat-farm-form input{min-height:38px;font-size:12px}.chat-submit-farm,.chat-edit-farm{min-height:42px;font-size:12px}.chat-messages{min-height:70px}}
+
+.chat-farm-form[hidden]{display:none!important}

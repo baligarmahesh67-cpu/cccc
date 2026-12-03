@@ -289,6 +289,11 @@ class ApiTests(unittest.TestCase):
         self.assertIn('id="chat-submit-farm"', body)
         self.assertNotIn('id="chat-analyze-farm"', body)
 
+    def test_chat_farm_form_has_hidden_state_style(self):
+        response = self.client.get("/static/css/style.css")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(".chat-farm-form[hidden]{display:none!important}", response.get_data(as_text=True))
+
     def test_chat_javascript_uses_submitted_chat_form(self):
         response = self.client.get("/static/js/chatbot.js")
         self.assertEqual(response.status_code, 200)
