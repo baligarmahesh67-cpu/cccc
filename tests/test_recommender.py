@@ -18,7 +18,7 @@ class RecommenderTests(unittest.TestCase):
         self.assertTrue(results)
         scores = [item["match_score"] for item in results]
         self.assertEqual(scores, sorted(scores, reverse=True))
-        self.assertLessEqual(len(results), 5)
+        self.assertLessEqual(len(results), 4)
 
     def test_ragi_is_candidate_for_red_soil_kharif(self):
         names = [item["name"] for item in recommend_crops(self.valid())]
@@ -31,6 +31,7 @@ class RecommenderTests(unittest.TestCase):
             "reasons", "reasons_kn", "evidence", "source", "prototype_rainfall_band_mm",
             "duration_days", "duration_kn", "water_need", "water_need_kn",
             "maintenance", "maintenance_kn", "image_url", "image_credit_url", "image_credit",
+            "eligible", "water_demand_index_min_pct", "water_demand_index_max_pct",
         }
         self.assertEqual(set(result), expected)
         self.assertIsInstance(result["match_score"], int)
@@ -39,6 +40,8 @@ class RecommenderTests(unittest.TestCase):
         self.assertTrue(result["reasons"])
         self.assertTrue(result["source"].startswith("https://"))
         self.assertEqual(len(result["prototype_rainfall_band_mm"]), 2)
+        self.assertLessEqual(result["water_demand_index_min_pct"], result["water_demand_index_max_pct"])
+        self.assertLessEqual(result["water_demand_index_max_pct"], 100)
 
     def test_invalid_soil_is_rejected(self):
         data = self.valid()
