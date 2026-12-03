@@ -237,6 +237,14 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotIn("debug", response.get_json())
 
+    def test_chat_launcher_is_visible(self):
+        response = self.client.get("/")
+        body = response.get_data(as_text=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('id="chat-launcher"', body)
+        self.assertIn('id="chat-panel"', body)
+        self.assertIn("js/chatbot.js", body)
+
     def test_chat_requires_complete_farm_details(self):
         response = self.client.post("/api/chat", json={"message": "Why ragi?"})
         self.assertEqual(response.status_code, 400)

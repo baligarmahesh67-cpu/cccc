@@ -153,6 +153,10 @@
     const farm=getFarmDetails();
     if(!farm){farmForm.reportValidity();appendMessage('assistant',t('needFarm'));return;}
     history=[];messagesEl.replaceChildren();chatStarted=true;
+    const summary = lang==='kn'
+      ? `ವಿಶ್ಲೇಷಣೆಗೆ ಬಳಸುವ ವಿವರಗಳು:\nಮಣ್ಣು: ${farm.soil_type}\nಋತು: ${farm.season}\nಋತುಮಾನದ ಮಳೆ: ${farm.rainfall_mm} mm\nನೀರಿನ ಲಭ್ಯತೆ: ${farm.water_availability}${farm.farm_area_ha ? `\nಹೊಲದ ವಿಸ್ತೀರ್ಣ: ${farm.farm_area_ha} ha` : ''}\n\nಈ ವಿವರಗಳನ್ನು ಮುಖ್ಯ ಫಾರ್ಮ್‌ನಲ್ಲಿ ಬದಲಾಯಿಸಿ ಮತ್ತೆ ವಿಶ್ಲೇಷಿಸಬಹುದು.`
+      : `Details I will analyse:\nSoil: ${farm.soil_type}\nSeason: ${farm.season}\nSeasonal rainfall: ${farm.rainfall_mm} mm\nIrrigation water: ${farm.water_availability}${farm.farm_area_ha ? `\nFarm area: ${farm.farm_area_ha} ha` : ''}\n\nYou can edit these details in the main farm form and analyse again.`;
+    appendMessage('assistant',summary);
     const prompt=lang==='kn'
       ?'ನನ್ನ ಹೊಲದ ವಿವರಗಳನ್ನು ವಿಶ್ಲೇಷಿಸಿ. ಉತ್ತಮ ನಾಲ್ಕು ಬೆಳೆಗಳನ್ನು ಸೂಚಿಸಿ. ಪ್ರತಿ ಬೆಳೆ ಏಕೆ ಹೊಂದಿಕೆಯಾಗುತ್ತದೆ ಮತ್ತು ಇತರ ಬೆಳೆಗಳು ಏಕೆ ಕಡಿಮೆ ಅಂಕ ಪಡೆದಿವೆ ಎಂದು ಸರಳವಾಗಿ ವಿವರಿಸಿ.'
       :'Analyse my farm details. Recommend the best four crops. Explain why they match and why other crops ranked lower.';

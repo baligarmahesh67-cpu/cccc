@@ -86,7 +86,16 @@ def ask_farming_assistant(message, language, farm_details, weather_context, crop
         "model": os.environ.get("OPENAI_MODEL", "gpt-6.2-sol"),
         "instructions": instructions,
         "input": safe_history,
-        "tools": [{"type": "web_search"}],
+        "tools": [{
+            "type": "web_search",
+            "search_context_size": "medium",
+            "user_location": {
+                "type": "approximate",
+                "country": "IN",
+                "region": "Karnataka",
+                "timezone": "Asia/Kolkata",
+            },
+        }],
         "reasoning": {"effort": "low"},
         "max_output_tokens": 700,
         "safety_identifier": safety_identifier,
