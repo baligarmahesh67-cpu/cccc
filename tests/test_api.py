@@ -250,7 +250,7 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn("error", response.get_json())
 
-    def test_chat_reports_missing_ai_configuration(self):
+    def test_chat_uses_local_fallback_when_api_key_is_missing(self):
         payload = {
             "message": "Why is ragi suitable?", "language": "en",
             "farm_details": {"soil_type": "red", "season": "Kharif", "rainfall_mm": 700, "water_availability": "low"},
@@ -258,8 +258,9 @@ class ApiTests(unittest.TestCase):
         }
         with patch.dict("os.environ", {"OPENAI_API_KEY": ""}, clear=False):
             response = self.client.post("/api/chat", json=payload)
-        self.assertEqual(response.status_code, 503)
-        self.assertEqual(response.get_json()["code"], "AI_NOT_CONFIGURED")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["mode"], "local_fallback")
+        self.assertIn("match score", response.get_json()["reply"])
 
     @patch("app.ask_farming_assistant", return_value=("Ragi matches your supplied profile.", [{"url": "https://icar.gov.in/", "title": "ICAR"}]))
     @patch("app.is_configured", return_value=True)
@@ -277,27 +278,29 @@ class ApiTests(unittest.TestCase):
 
     @patch("app.ask_farming_assistant")
     @patch("app.is_configured", return_value=True)
-    def test_chat_maps_provider_quota_to_specific_error(self, configured, mocked_answer):
+    def test_chat_uses_local_fallback_for_provider_quota(self, configured, mocked_answer):
         from ai_assistant import AssistantQuotaError
         mocked_answer.side_effect = AssistantQuotaError("API quota reached.")
         response = self.client.post("/api/chat", json={
             "message": "Why Ragi?", "language": "en",
             "farm_details": self.valid_payload(), "history": []
         })
-        self.assertEqual(response.status_code, 503)
-        self.assertEqual(response.get_json()["code"], "AI_QUOTA_LIMIT")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["mode"], "local_fallback")
+        self.assertIn("Ragi", response.get_json()["reply"])
 
     @patch("app.ask_farming_assistant")
     @patch("app.is_configured", return_value=True)
-    def test_chat_maps_rate_limit_to_specific_error(self, configured, mocked_answer):
+    def test_chat_uses_local_fallback_for_provider_rate_limit(self, configured, mocked_answer):
         from ai_assistant import AssistantRateLimitError
         mocked_answer.side_effect = AssistantRateLimitError("Rate limit reached.")
         response = self.client.post("/api/chat", json={
             "message": "Why Ragi?", "language": "en",
             "farm_details": self.valid_payload(), "history": []
         })
-        self.assertEqual(response.status_code, 429)
-        self.assertEqual(response.get_json()["code"], "AI_RATE_LIMITED")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["mode"], "local_fallback")
+        self.assertIn("Ragi", response.get_json()["reply"])
 
     def test_chat_farm_form_is_inside_chat_popup(self):
         response = self.client.get("/")
@@ -324,6 +327,66 @@ class ApiTests(unittest.TestCase):
         self.assertIn("new FormData(farmEntryForm)", body)
         self.assertIn("farm_details: activeFarm", body)
         self.assertIn("function submitFarmDetails(event)", body)
+
+
+    @patch("app.is_configured", return_value=False)
+    def test_chat_uses_local_fallback_when_api_is_not_configured(self, configured):
+        response = self.client.post("/api/chat", json={
+            "message": "Analyse my submitted farm details",
+            "language": "en",
+            "farm_details": self.valid_payload(),
+            "history": []
+        })
+        self.assertEqual(response.status_code, 200)
+        body = response.get_json()
+        self.assertEqual(body["mode"], "local_fallback")
+        self.assertIn("four highest-ranked suitable crops", body["reply"])
+        self.assertTrue(body["sources"])
+
+    @patch("app.ask_farming_assistant")
+    @patch("app.is_configured", return_value=True)
+    def test_chat_falls_back_locally_when_openai_quota_is_exhausted(self, configured, mocked_answer):
+        from ai_assistant import AssistantQuotaError
+        mocked_answer.side_effect = AssistantQuotaError("quota exhausted")
+        response = self.client.post("/api/chat", json={
+            "message": "Why Ragi? How much water does it need?",
+            "language": "en",
+            "farm_details": self.valid_payload(),
+            "history": []
+        })
+        self.assertEqual(response.status_code, 200)
+        body = response.get_json()
+        self.assertEqual(body["mode"], "local_fallback")
+        self.assertIn("Ragi", body["reply"])
+        self.assertIn("relative project index", body["reply"])
+
+    def test_chat_stays_in_local_mode_without_recalling_openai(self):
+        with patch("app.is_configured", return_value=True), patch("app.ask_farming_assistant") as mocked_answer:
+            response = self.client.post("/api/chat", json={
+                "message": "Why Ragi?", "language": "en",
+                "farm_details": self.valid_payload(), "history": [],
+                "prefer_local": True
+            })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["mode"], "local_fallback")
+        mocked_answer.assert_not_called()
+
+    @patch("app.ask_farming_assistant")
+    @patch("app.is_configured", return_value=True)
+    def test_chat_falls_back_locally_when_openai_is_rate_limited(self, configured, mocked_answer):
+        from ai_assistant import AssistantRateLimitError
+        mocked_answer.side_effect = AssistantRateLimitError("rate limited")
+        response = self.client.post("/api/chat", json={
+            "message": "Why Ragi?",
+            "language": "kn",
+            "farm_details": self.valid_payload(),
+            "history": []
+        })
+        self.assertEqual(response.status_code, 200)
+        body = response.get_json()
+        self.assertEqual(body["mode"], "local_fallback")
+        self.assertIn("CropWise", body["reply"])
+        self.assertIn("ಸ್ಥಳೀಯ", body["reply"])
 
 
 if __name__ == "__main__":

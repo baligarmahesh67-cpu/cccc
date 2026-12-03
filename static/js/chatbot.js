@@ -38,7 +38,7 @@
       noKey:'The chatbot interface is available, but its AI key is not configured. The site owner must add OPENAI_API_KEY in Render → Environment.',
       quotaError:'The OpenAI API project has reached its available quota or spending limit. Check API Billing and Limits. ChatGPT subscriptions and API billing are separate. After resolving the limit, submit again.',
       rateLimitError:'The OpenAI API is receiving requests too quickly. Wait about a minute, then try again once. Avoid repeated submissions.',
-      sources:'Sources', areaHelp:'Enter the farm area in hectares (optional).'
+      sources:'Sources', localMode:'Local fallback is active: these answers use CropWise scoring rules and stored crop data, without paid AI or live web search.', areaHelp:'Enter the farm area in hectares (optional).'
     },
     kn: {
       launcher:'AI ಕೃಷಿ ಸಹಾಯಕ', title:'CropWise AI ಕೃಷಿ ಸಹಾಯಕ',
@@ -63,7 +63,7 @@
       noKey:'ಚಾಟ್‌ಬಾಟ್ ವಿನ್ಯಾಸ ಲಭ್ಯವಿದೆ, ಆದರೆ AI ಕೀ ಹೊಂದಿಸಲಾಗಿಲ್ಲ. ವೆಬ್‌ಸೈಟ್ ನಿರ್ವಾಹಕರು Render → Environment ನಲ್ಲಿ OPENAI_API_KEY ಸೇರಿಸಬೇಕು.',
       quotaError:'OpenAI API ಬಳಕೆಯ ಕ್ರೆಡಿಟ್ ಅಥವಾ ಖರ್ಚಿನ ಮಿತಿ ತಲುಪಿದೆ. API Billing ಮತ್ತು Limits ಪರಿಶೀಲಿಸಿ. ChatGPT ಚಂದಾದಾರಿಕೆ ಮತ್ತು API ಬಿಲ್ಲಿಂಗ್ ಬೇರೆ ಬೇರೆ. ಮಿತಿಯನ್ನು ಸರಿಪಡಿಸಿದ ನಂತರ ಮತ್ತೆ ಸಲ್ಲಿಸಿ.',
       rateLimitError:'OpenAI API ಗೆ ತುಂಬಾ ವೇಗವಾಗಿ ವಿನಂತಿಗಳು ಹೋಗುತ್ತಿವೆ. ಸುಮಾರು ಒಂದು ನಿಮಿಷ ಕಾಯ್ದು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ. ಪದೇಪದೇ ಸಲ್ಲಿಸಬೇಡಿ.',
-      sources:'ಮೂಲಗಳು', areaHelp:'ಹೊಲದ ವಿಸ್ತೀರ್ಣವನ್ನು ಹೆಕ್ಟೇರ್‌ನಲ್ಲಿ ನಮೂದಿಸಿ (ಐಚ್ಛಿಕ).'
+      sources:'ಮೂಲಗಳು', localMode:'ಸ್ಥಳೀಯ ಪರ್ಯಾಯ ಸಹಾಯಕ ಸಕ್ರಿಯವಾಗಿದೆ: ಈ ಉತ್ತರಗಳು CropWise ಅಂಕಗಳ ನಿಯಮಗಳು ಮತ್ತು ಸಂಗ್ರಹಿತ ಬೆಳೆ ಮಾಹಿತಿಯನ್ನು ಬಳಸುತ್ತವೆ; ಪಾವತಿಸುವ AI ಅಥವಾ ನೇರ ವೆಬ್ ಹುಡುಕಾಟ ಬಳಸುವುದಿಲ್ಲ.', areaHelp:'ಹೊಲದ ವಿಸ್ತೀರ್ಣವನ್ನು ಹೆಕ್ಟೇರ್‌ನಲ್ಲಿ ನಮೂದಿಸಿ (ಐಚ್ಛಿಕ).' 
     }
   };
 
@@ -73,6 +73,7 @@
     : String(Date.now()) + '-' + String(Math.random()).slice(2);
   let activeFarm = null;
   let history = [];
+  let localModeActive = false;
   let busy = false;
   const t = (key) => copy[language][key] || copy.en[key] || key;
 
@@ -209,7 +210,8 @@
           farm_details: activeFarm,
           weather_context: getWeatherContext(),
           history: prior,
-          session_id: sessionId
+          session_id: sessionId,
+          prefer_local: localModeActive
         }),
         signal: controller.signal
       });
@@ -221,7 +223,9 @@
         throw new Error(data.error || t('failed'));
       }
       pending.remove();
-      appendMessage('assistant', data.reply || t('failed'), data.sources || []);
+      if (data.mode === 'local_fallback') localModeActive = true;
+      const answer = data.mode === 'local_fallback' ? t('localMode') + '\\n\\n' + (data.reply || '') : (data.reply || t('failed'));
+      appendMessage('assistant', answer, data.sources || []);
       history.push({ role: 'assistant', content: data.reply || '' });
       history = history.slice(-10);
     } catch (err) {

@@ -15,6 +15,7 @@ from ai_assistant import (
     is_configured,
 )
 from recommender import InputValidationError, recommend_crops
+from local_assistant import local_farming_reply
 from weather_service import WeatherServiceError, get_location_weather
 
 app = Flask(__name__)
@@ -107,6 +108,7 @@ def api_chat():
     farm_details = payload.get("farm_details")
     history = payload.get("history", [])
     session_id = payload.get("session_id", "")
+    prefer_local = payload.get("prefer_local", False)
     if not isinstance(message, str) or not message.strip() or len(message) > 1200:
         return jsonify({"error": "Message must contain 1 to 1200 characters."}), 400
     if language not in ("en", "kn"):
@@ -117,16 +119,19 @@ def api_chat():
         return jsonify({"error": "Chat history is invalid. Start a new chat."}), 400
     if not isinstance(session_id, str) or len(session_id) > 100:
         return jsonify({"error": "Chat session is invalid. Refresh the page and try again."}), 400
+    if not isinstance(prefer_local, bool):
+        return jsonify({"error": "Chat mode preference is invalid."}), 400
     try:
         crop_comparison = recommend_crops(farm_details, limit=8, include_ineligible=True)
     except InputValidationError as exc:
         return jsonify({"error": str(exc)}), 400
 
-    if not is_configured():
-        return jsonify({
-            "error": "The AI assistant is not connected yet. The site owner must add OPENAI_API_KEY in Render Environment settings.",
-            "code": "AI_NOT_CONFIGURED",
-        }), 503
+    if prefer_local or not is_configured():
+        reply, sources = local_farming_reply(
+            message.strip(), language, farm_details, crop_comparison, history,
+            fallback_reason="not_configured"
+        )
+        return jsonify({"reply": reply, "sources": sources, "mode": "local_fallback"}), 200
 
     weather_context = payload.get("weather_context")
     if not isinstance(weather_context, dict):
@@ -148,14 +153,18 @@ def api_chat():
             safety_identifier=hashlib.sha256(session_id.encode("utf-8")).hexdigest() if session_id else None,
         )
         return jsonify({"reply": reply, "sources": sources}), 200
-    except AssistantNotConfigured as exc:
-        return jsonify({"error": str(exc), "code": "AI_NOT_CONFIGURED"}), 503
-    except AssistantQuotaError as exc:
-        return jsonify({"error": str(exc), "code": "AI_QUOTA_LIMIT"}), 503
-    except AssistantRateLimitError as exc:
-        return jsonify({"error": str(exc), "code": "AI_RATE_LIMITED"}), 429
-    except AssistantServiceError as exc:
-        return jsonify({"error": str(exc), "code": "AI_PROVIDER_ERROR"}), 502
+    except AssistantNotConfigured:
+        reply, sources = local_farming_reply(message.strip(), language, farm_details, crop_comparison, history, fallback_reason="not_configured")
+        return jsonify({"reply": reply, "sources": sources, "mode": "local_fallback"}), 200
+    except AssistantQuotaError:
+        reply, sources = local_farming_reply(message.strip(), language, farm_details, crop_comparison, history, fallback_reason="quota")
+        return jsonify({"reply": reply, "sources": sources, "mode": "local_fallback"}), 200
+    except AssistantRateLimitError:
+        reply, sources = local_farming_reply(message.strip(), language, farm_details, crop_comparison, history, fallback_reason="rate_limit")
+        return jsonify({"reply": reply, "sources": sources, "mode": "local_fallback"}), 200
+    except AssistantServiceError:
+        reply, sources = local_farming_reply(message.strip(), language, farm_details, crop_comparison, history, fallback_reason="provider_error")
+        return jsonify({"reply": reply, "sources": sources, "mode": "local_fallback"}), 200
 
 @app.post("/api/recommend")
 def api_recommend():
