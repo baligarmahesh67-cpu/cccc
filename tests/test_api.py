@@ -1,5 +1,6 @@
 import json
 import unittest
+from unittest.mock import patch
 
 from app import app
 
@@ -235,6 +236,36 @@ class ApiTests(unittest.TestCase):
         response = self.client.post("/api/recommend", json=payload)
         self.assertEqual(response.status_code, 200)
         self.assertNotIn("debug", response.get_json())
+
+    def test_chat_requires_complete_farm_details(self):
+        response = self.client.post("/api/chat", json={"message": "Why ragi?"})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("error", response.get_json())
+
+    def test_chat_reports_missing_ai_configuration(self):
+        payload = {
+            "message": "Why is ragi suitable?", "language": "en",
+            "farm_details": {"soil_type": "red", "season": "Kharif", "rainfall_mm": 700, "water_availability": "low"},
+            "history": []
+        }
+        with patch.dict("os.environ", {"OPENAI_API_KEY": ""}, clear=False):
+            response = self.client.post("/api/chat", json=payload)
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.get_json()["code"], "AI_NOT_CONFIGURED")
+
+    @patch("app.ask_farming_assistant", return_value=("Ragi matches your supplied profile.", [{"url": "https://icar.gov.in/", "title": "ICAR"}]))
+    @patch("app.is_configured", return_value=True)
+    def test_chat_returns_answer_and_sources(self, configured, mocked_answer):
+        payload = {
+            "message": "Why is ragi suitable?", "language": "en",
+            "farm_details": {"soil_type": "red", "season": "Kharif", "rainfall_mm": 700, "water_availability": "low"},
+            "history": [], "weather_context": {"temperature": "25°C"}
+        }
+        response = self.client.post("/api/chat", json=payload)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Ragi matches", response.get_json()["reply"])
+        self.assertEqual(response.get_json()["sources"][0]["url"], "https://icar.gov.in/")
+        mocked_answer.assert_called_once()
 
 
 if __name__ == "__main__":

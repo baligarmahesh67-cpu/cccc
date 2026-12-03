@@ -26,7 +26,7 @@ def _rainfall_score(rainfall, low, high):
     return max(0, round(25 - (distance / max(high - low, 1)) * 25))
 
 
-def recommend_crops(data, limit=4):
+def recommend_crops(data, limit=4, include_ineligible=False):
     if not isinstance(data, dict):
         raise InputValidationError("Please submit valid form values.")
     if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 10:
@@ -101,13 +101,17 @@ def recommend_crops(data, limit=4):
             reasons_kn.append("ಆಯ್ಕೆ ಮಾಡಿದ ನೀರಿನ ಲಭ್ಯತೆ ಈ ಬೆಳೆಗೆ ಆದ್ಯತೆಯ ಮಟ್ಟವಲ್ಲ")
 
         # Retain crops only if at least soil or season is a profile match.
-        if soil not in crop["soil_types"] and season not in crop["seasons"]:
+        eligible = soil in crop["soil_types"] or season in crop["seasons"]
+        if not eligible and not include_ineligible:
             continue
 
         scored.append({
             "name": crop["name"],
             "name_kn": profile["name_kn"],
             "match_score": min(score, 100),
+            "eligible": eligible,
+            "water_demand_index_min_pct": profile["water_demand_index_pct"][0],
+            "water_demand_index_max_pct": profile["water_demand_index_pct"][1],
             "description": crop["description"],
             "description_kn": profile["description_kn"],
             "reasons": reasons,

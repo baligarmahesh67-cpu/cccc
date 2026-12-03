@@ -70,3 +70,11 @@ The repository is linked to the Render web service. Build command: pip install -
 - ICAR Karnataka agriculture and important crops: https://www.icar.gov.in/en/node/17269
 - ICAR Kharif Agro-Advisories for Farmers 2025: https://icar.gov.in/sites/default/files/2025-10/ICAR-En-Kharif-Agro-Advisories-for-Farmers-2025.pdf
 - Supabase Python client: https://supabase.com/docs/reference/python/introduction
+
+## AI farming chatbot
+The website includes a floating AI Farm Assistant. It sends the user's current farm form details to the Flask server, calculates all eight crop comparisons, and explains why crops matched or ranked lower. It supports English and Kannada and uses the OpenAI Responses API with web search for current agricultural questions. Conversation history is kept only for the current chat session.
+
+To enable live AI answers, add OPENAI_API_KEY as a secret environment variable in Render. OPENAI_MODEL is optional and defaults to gpt-5.6. Never commit the API key to GitHub. The Responses API and web-search tool may incur usage charges. Without the key, the chat panel displays a clear setup message.
+
+## Water-demand indicator
+Crop cards include an illustrative relative water-demand index range (for example, 30–40% or 85–100%) alongside a qualitative water category. This is a prototype comparison scale only, not the actual percentage of a crop's total water use, not litres or mm, and not an irrigation schedule. FAO explains that crop water needs vary with climate, crop type and growth stage; crop evapotranspiration is commonly calculated as ETc = Kc × ETo. A location- and growth-stage-specific irrigation estimate requires additional agronomic inputs and validated data.

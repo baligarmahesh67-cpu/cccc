@@ -158,6 +158,14 @@ class RecommenderTests(unittest.TestCase):
                     self.assertTrue(all(math.isfinite(score) for score in scores))
                     self.assertEqual(scores, sorted(scores, reverse=True))
 
+    def test_all_profiles_have_bounded_water_indices(self):
+        results = recommend_crops(self.valid(), limit=8, include_ineligible=True)
+        self.assertEqual(len(results), 8)
+        for item in results:
+            self.assertGreaterEqual(item["water_demand_index_min_pct"], 0)
+            self.assertLessEqual(item["water_demand_index_max_pct"], 100)
+            self.assertLessEqual(item["water_demand_index_min_pct"], item["water_demand_index_max_pct"])
+
 
 if __name__ == "__main__":
     unittest.main()

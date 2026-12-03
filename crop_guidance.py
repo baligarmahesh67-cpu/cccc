@@ -16,7 +16,7 @@ CROP_GUIDANCE = {
         "maintenance_kn": "ತಳಿಗೆ ತಕ್ಕಂತೆ ನೀರನ್ನು ನಿರ್ವಹಿಸಿ, ಹೊಲದ ಬದುಗಳನ್ನು ಸರಿಪಡಿಸಿ, ಸಮಯಕ್ಕೆ ಕಳೆ ತೆಗೆಯಿರಿ ಮತ್ತು ಕೀಟಗಳನ್ನು ಗಮನಿಸಿ.",
         "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Paddy%20Crop-%20Rice%20Field.jpg",
         "image_credit_url": "https://commons.wikimedia.org/wiki/File:Paddy_Crop-_Rice_Field.jpg",
-        "image_credit": "Deshna Subramanian – Wikimedia Commons (CC0)",
+        "image_credit": "Wikimedia Commons file page (creator and licence details)",
     },
     "Finger Millet (Ragi)": {
         "name_kn": "ರಾಗಿ",
@@ -29,7 +29,7 @@ CROP_GUIDANCE = {
         "maintenance_kn": "ಸಾಕಷ್ಟು ಮಣ್ಣಿನ ತೇವವಿರುವಾಗ ಬಿತ್ತನೆ ಮಾಡಿ, ಆರಂಭದಲ್ಲೇ ಕಳೆ ನಿಯಂತ್ರಿಸಿ ಮತ್ತು ನೀರು ನಿಲ್ಲದಂತೆ ನೋಡಿಕೊಳ್ಳಿ.",
         "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Finger_millet_field.jpg",
         "image_credit_url": "https://commons.wikimedia.org/wiki/File:Finger_millet_field.jpg",
-        "image_credit": "Superbmust – Wikimedia Commons (CC BY-SA 3.0)",
+        "image_credit": "Wikimedia Commons file page (creator and licence details)",
     },
     "Maize": {
         "name_kn": "ಮೆಕ್ಕೆಜೋಳ",
@@ -42,7 +42,7 @@ CROP_GUIDANCE = {
         "maintenance_kn": "ಹೂ ಬಿಡುವ ಮತ್ತು ಕಾಳು ತುಂಬುವ ಹಂತದಲ್ಲಿ ತೇವ ಕಾಪಾಡಿ, ಆರಂಭದಲ್ಲೇ ಕಳೆ ತೆಗೆಯಿರಿ ಮತ್ತು ಕೀಟಗಳನ್ನು ಗಮನಿಸಿ.",
         "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Maize_Field.jpg",
         "image_credit_url": "https://commons.wikimedia.org/wiki/File:Maize_Field.jpg",
-        "image_credit": "Kulspedia – Wikimedia Commons (CC BY-SA 4.0)",
+        "image_credit": "Wikimedia Commons file page (creator and licence details)",
     },
     "Pigeonpea (Red Gram / Tur)": {
         "name_kn": "ತೊಗರಿ (ಅರಹರ್)",
@@ -81,7 +81,7 @@ CROP_GUIDANCE = {
         "maintenance_kn": "ಸ್ಥಳೀಯವಾಗಿ ಶಿಫಾರಸಾದ ತಳಿಯನ್ನು ಬಳಸಿ, ಆರಂಭದಲ್ಲೇ ಕಳೆ ನಿಯಂತ್ರಿಸಿ ಮತ್ತು ಕೀಟಗಳನ್ನು ಗಮನಿಸಿ.",
         "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Jowar_field.jpg",
         "image_credit_url": "https://commons.wikimedia.org/wiki/File:Jowar_field.jpg",
-        "image_credit": "Sureshpadmanabha – Wikimedia Commons (CC BY-SA 4.0)",
+        "image_credit": "Wikimedia Commons file page (creator and licence details)",
     },
     "Sunflower": {
         "name_kn": "ಸೂರ್ಯಕಾಂತಿ",
@@ -94,7 +94,7 @@ CROP_GUIDANCE = {
         "maintenance_kn": "ನೀರು ನಿಲ್ಲದಂತೆ ನೋಡಿಕೊಳ್ಳಿ, ಹೂ ಬಿಡುವ ಮತ್ತು ಬೀಜ ತುಂಬುವ ಹಂತದಲ್ಲಿ ತೇವ ಕಾಪಾಡಿ ಹಾಗೂ ಪರಾಗಸ್ಪರ್ಶಕ ಕೀಟಗಳನ್ನು ರಕ್ಷಿಸಿ.",
         "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Sunflower_Field_in_Karnataka.jpg",
         "image_credit_url": "https://commons.wikimedia.org/wiki/File:Sunflower_Field_in_Karnataka.jpg",
-        "image_credit": "Vikashegde – Wikimedia Commons (CC BY-SA 4.0)",
+        "image_credit": "Wikimedia Commons file page (creator and licence details)",
     },
     "Safflower": {
         "name_kn": "ಕುಸುಬೆ",
@@ -107,6 +107,6 @@ CROP_GUIDANCE = {
         "maintenance_kn": "ನೀರು ಚೆನ್ನಾಗಿ ಹರಿಯುವ ಮಣ್ಣು ಬಳಸಿ, ಅತಿಯಾದ ನೀರಾವರಿ ತಪ್ಪಿಸಿ ಮತ್ತು ಹೇನು ಹಾಗೂ ಹೂತಲೆ ಕೀಟಗಳನ್ನು ಗಮನಿಸಿ.",
         "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Safflower_field_in_Kahoku,_Yamagata_%283%29.jpg",
         "image_credit_url": "https://commons.wikimedia.org/wiki/File:Safflower_field_in_Kahoku,_Yamagata_(3).jpg",
-        "image_credit": "掬茶 – Wikimedia Commons (CC BY-SA 4.0)",
+        "image_credit": "Wikimedia Commons file page (creator and licence details)",
     },
 }

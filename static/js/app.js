@@ -14,7 +14,7 @@
       locationUnsupported:'This browser does not support location. Enter rainfall manually.',
       locating:'Getting your location and checking nearby weather…', archiveUnavailable:'Historical seasonal rainfall is unavailable. Please enter a local seasonal estimate.',
       season:'Seasonal context', current:'CURRENT WEATHER', humidity:'Humidity', rain:'Rain now', wind:'Wind',
-      seven:'7-day forecast', score:'Match score', why:'Why it matches', duration:'Growing duration', water:'Water need',
+      seven:'7-day forecast', score:'Match score', why:'Why it matches', duration:'Growing duration', water:'Water need', waterIndex:'Relative water-demand index (prototype estimate)', waterIndexNote:'Comparative index only—not a percentage of total crop water or a measured irrigation volume.',
       care:'Simple care tips', photo:'Photo credit', reference:'Agricultural reference', matches:'crop matches',
       disclaimer:'This is a rule-based match score, not a percentage chance of crop success or a yield prediction.',
       saved:'Recommendation history saved.', notSaved:'Recommendation was not saved. The result is still available.',
@@ -30,7 +30,7 @@
       locating:'ನಿಮ್ಮ ಸ್ಥಳವನ್ನು ಪಡೆದು ಹವಾಮಾನ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…', archiveUnavailable:'ಹಿಂದಿನ ಋತುಮಾನದ ಮಳೆಯ ಮಾಹಿತಿ ಲಭ್ಯವಿಲ್ಲ. ಸ್ಥಳೀಯ ಮಳೆಯ ಅಂದಾಜನ್ನು ನಮೂದಿಸಿ.',
       season:'ಋತುಮಾನದ ಮಾಹಿತಿ', current:'ಪ್ರಸ್ತುತ ಹವಾಮಾನ', humidity:'ತೇವಾಂಶ', rain:'ಪ್ರಸ್ತುತ ಮಳೆ', wind:'ಗಾಳಿ',
       seven:'7 ದಿನಗಳ ಹವಾಮಾನ', score:'ಹೊಂದಾಣಿಕೆ ಅಂಕ', why:'ಹೊಂದಾಣಿಕೆಯ ಕಾರಣ', duration:'ಬೆಳೆಯುವ ಅವಧಿ',
-      water:'ನೀರಿನ ಅವಶ್ಯಕತೆ', care:'ಸರಳ ಆರೈಕೆ ಸಲಹೆಗಳು', photo:'ಚಿತ್ರದ ಕೃಪೆ', reference:'ಕೃಷಿ ಉಲ್ಲೇಖ',
+      water:'ನೀರಿನ ಅವಶ್ಯಕತೆ', waterIndex:'ಸಾಪೇಕ್ಷ ನೀರಿನ ಬೇಡಿಕೆ ಸೂಚ್ಯಂಕ (ಯೋಜನೆಯ ಅಂದಾಜು)', waterIndexNote:'ಇದು ಹೋಲಿಕೆ ಸೂಚ್ಯಂಕ ಮಾತ್ರ; ಒಟ್ಟು ಬೆಳೆ ನೀರಿನ ಶೇಕಡಾವಾರು ಅಥವಾ ಅಳೆಯಲಾದ ನೀರಾವರಿ ಪ್ರಮಾಣವಲ್ಲ.', care:'ಸರಳ ಆರೈಕೆ ಸಲಹೆಗಳು', photo:'ಚಿತ್ರದ ಕೃಪೆ', reference:'ಕೃಷಿ ಉಲ್ಲೇಖ',
       matches:'ಬೆಳೆ ಹೊಂದಾಣಿಕೆಗಳು', disclaimer:'ಇದು ನಿಯಮಾಧಾರಿತ ಹೊಂದಾಣಿಕೆ ಅಂಕ ಮಾತ್ರ. ಬೆಳೆ ಯಶಸ್ಸಿನ ಶೇಕಡಾವಾರು ಸಾಧ್ಯತೆ ಅಥವಾ ಇಳುವರಿ ಮುನ್ಸೂಚನೆ ಅಲ್ಲ.',
       saved:'ಶಿಫಾರಸು ಇತಿಹಾಸವನ್ನು ಉಳಿಸಲಾಗಿದೆ.', notSaved:'ಶಿಫಾರಸನ್ನು ಉಳಿಸಲಾಗಿಲ್ಲ. ಫಲಿತಾಂಶ ಲಭ್ಯವಿದೆ.',
       noMatches:'ಆಯ್ಕೆ ಮಾಡಿದ ಮಣ್ಣು ಅಥವಾ ಋತುವಿಗೆ ಬೆಳೆ ಹೊಂದಿಕೆಯಾಗಲಿಲ್ಲ. ಸ್ಥಳೀಯ ಕೃಷಿ ತಜ್ಞರ ಸಲಹೆ ಪಡೆಯಿರಿ.',
@@ -227,6 +227,11 @@
       const water = document.createElement('div'); water.className = 'guidance-row';
       addText(water,'span','guidance-label',t('water'));
       addText(water,'strong','',language === 'kn' ? crop.water_need_kn : crop.water_need); guidance.appendChild(water);
+      const waterIndex = document.createElement('div'); waterIndex.className = 'guidance-row';
+      addText(waterIndex,'span','guidance-label',t('waterIndex'));
+      addText(waterIndex,'strong','water-index-value',`${crop.water_demand_index_min_pct}–${crop.water_demand_index_max_pct}%`);
+      guidance.appendChild(waterIndex);
+      addText(guidance,'p','water-index-note',t('waterIndexNote'));
       addText(guidance,'span','guidance-label',t('care'));
       addText(guidance,'p','maintenance-text',language === 'kn' ? crop.maintenance_kn : crop.maintenance);
       card.appendChild(guidance);

@@ -9,6 +9,7 @@
   <title>CropWise | Basic Crop Recommendation</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/chatbot.js') }}" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -144,6 +145,29 @@
       </ul>
     </section>
   </main>
+
+
+  <button id="chat-launcher" class="chat-launcher" type="button" aria-haspopup="dialog" aria-controls="chat-panel">
+    <span class="chat-launcher-icon" aria-hidden="true">✦</span><span data-chat-i18n="launcher">AI Farm Assistant</span>
+  </button>
+  <aside id="chat-panel" class="chat-panel" role="dialog" aria-modal="false" aria-labelledby="chat-title" hidden>
+    <header class="chat-header">
+      <div class="chat-avatar" aria-hidden="true">🌱</div>
+      <div class="chat-header-copy"><strong id="chat-title" data-chat-i18n="title">CropWise AI Assistant</strong><small data-chat-i18n="subtitle">Ask about your crop recommendations</small></div>
+      <button id="chat-close" class="chat-close" type="button" aria-label="Close chat">×</button>
+    </header>
+    <div class="chat-context">
+      <p id="chat-context-status" data-chat-i18n="contextMissing">First, complete your farm details in the form. Then ask the assistant to analyse your farm.</p>
+      <button id="chat-analyze-farm" type="button" data-chat-i18n="analyzeFarm">Analyse my farm details</button>
+    </div>
+    <div id="chat-messages" class="chat-messages" aria-live="polite" aria-relevant="additions"></div>
+    <form id="chat-form" class="chat-input-row">
+      <label class="sr-only" for="chat-input" data-chat-i18n="inputLabel">Ask a farming question</label>
+      <input id="chat-input" type="text" maxlength="1200" autocomplete="off" placeholder="Ask why a crop is suitable…" data-chat-i18n-placeholder="placeholder" required>
+      <button id="chat-send" type="submit" data-chat-i18n="send">Send</button>
+    </form>
+    <p class="chat-disclaimer" data-chat-i18n="disclaimer">AI answers may be imperfect. Verify important farm decisions with local agricultural experts.</p>
+  </aside>
 
   <dialog id="crop-dialog" class="crop-dialog"><button class="dialog-close" id="dialog-close" type="button" aria-label="Close">×</button><img id="dialog-image" alt=""><p id="dialog-caption"></p></dialog>
   <footer><span>CropWise · <span data-i18n="academicPrototype">Academic project prototype</span></span><span data-i18n="expertAdvice">Verify final decisions with local agricultural experts.</span></footer>

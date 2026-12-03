@@ -34,10 +34,10 @@ jobs:
           python -m pip install -r requirements.txt
 
       - name: Compile Python sources
-        run: python -m compileall -q app.py recommender.py crop_data.py tests
+        run: python -m compileall -q app.py recommender.py crop_data.py crop_guidance.py weather_service.py ai_assistant.py tests
 
       - name: Check JavaScript syntax
-        run: node --check static/js/app.js
+        run: node --check static/js/app.js && node --check static/js/chatbot.js
 
       - name: Run tests
         run: python -m unittest discover -s tests -v

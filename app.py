@@ -1,10 +1,12 @@
 """Flask application for the Basic Crop Recommendation System."""
+import hashlib
 import math
 import os
 
 from flask import Flask, jsonify, render_template, request
 from werkzeug.exceptions import RequestEntityTooLarge
 
+from ai_assistant import AssistantNotConfigured, AssistantServiceError, ask_farming_assistant, is_configured
 from recommender import InputValidationError, recommend_crops
 from weather_service import WeatherServiceError, get_location_weather
 
@@ -86,6 +88,63 @@ def api_weather():
     except WeatherServiceError as exc:
         return jsonify({"error": str(exc)}), 502
 
+
+
+@app.post("/api/chat")
+def api_chat():
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Send a valid chat message as JSON."}), 400
+    message = payload.get("message")
+    language = payload.get("language", "en")
+    farm_details = payload.get("farm_details")
+    history = payload.get("history", [])
+    session_id = payload.get("session_id", "")
+    if not isinstance(message, str) or not message.strip() or len(message) > 1200:
+        return jsonify({"error": "Message must contain 1 to 1200 characters."}), 400
+    if language not in ("en", "kn"):
+        return jsonify({"error": "Language must be English or Kannada."}), 400
+    if not isinstance(farm_details, dict):
+        return jsonify({"error": "Please complete and submit your farm details first."}), 400
+    if not isinstance(history, list) or len(history) > 10:
+        return jsonify({"error": "Chat history is invalid. Start a new chat."}), 400
+    if not isinstance(session_id, str) or len(session_id) > 100:
+        return jsonify({"error": "Chat session is invalid. Refresh the page and try again."}), 400
+    try:
+        crop_comparison = recommend_crops(farm_details, limit=8, include_ineligible=True)
+    except InputValidationError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    if not is_configured():
+        return jsonify({
+            "error": "The AI assistant is not connected yet. The site owner must add OPENAI_API_KEY in Render Environment settings.",
+            "code": "AI_NOT_CONFIGURED",
+        }), 503
+
+    weather_context = payload.get("weather_context")
+    if not isinstance(weather_context, dict):
+        weather_context = {}
+    allowed_weather_keys = ("temperature", "humidity", "current_rain", "wind", "season", "seasonal_rainfall", "forecast_summary")
+    weather_context = {key: str(weather_context[key])[:120] for key in allowed_weather_keys if weather_context.get(key) is not None}
+
+    try:
+        reply, sources = ask_farming_assistant(
+            message=message.strip(),
+            language=language,
+            farm_details={
+                key: farm_details.get(key)
+                for key in ("soil_type", "season", "rainfall_mm", "water_availability", "farm_area_ha")
+            },
+            weather_context=weather_context,
+            crop_comparison=crop_comparison,
+            history=history,
+            safety_identifier=hashlib.sha256(session_id.encode("utf-8")).hexdigest() if session_id else None,
+        )
+        return jsonify({"reply": reply, "sources": sources}), 200
+    except AssistantNotConfigured as exc:
+        return jsonify({"error": str(exc), "code": "AI_NOT_CONFIGURED"}), 503
+    except AssistantServiceError as exc:
+        return jsonify({"error": str(exc), "code": "AI_PROVIDER_ERROR"}), 502
 
 @app.post("/api/recommend")
 def api_recommend():
