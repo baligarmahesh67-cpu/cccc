@@ -28,11 +28,30 @@ def season_for_month(month):
     return "Summer"
 
 
-def _typical_seasonal_rainfall(latitude, longitude, season, current_year):
+def _completed_season_end_years(season, current_year, current_month):
+    """Return the five most recent completed seasons, excluding an ongoing season."""
+    if season == "Kharif":
+        latest_end_year = current_year if current_month >= 11 else current_year - 1
+    elif season == "Rabi":
+        latest_end_year = current_year if current_month >= 11 else current_year - 1
+    else:  # Summer
+        latest_end_year = current_year if current_month >= 6 else current_year - 1
+    return range(latest_end_year - 4, latest_end_year + 1)
+
+
+def _typical_seasonal_rainfall(latitude, longitude, season, current_year, current_month):
     """Average five completed local seasons; never treat a short forecast as seasonal rainfall."""
-    end_years = range(current_year - 5, current_year)
-    start_date = date(current_year - 6, 11, 1)
-    end_date = date(current_year - 1, 10, 31)
+    end_years = _completed_season_end_years(season, current_year, current_month)
+    first_year = end_years.start
+    last_year = end_years.stop - 1
+
+    if season == "Kharif":
+        start_date, end_date = date(first_year, 6, 1), date(last_year, 10, 31)
+    elif season == "Rabi":
+        start_date, end_date = date(first_year - 1, 11, 1), date(last_year, 3, 31)
+    else:
+        start_date, end_date = date(first_year, 4, 1), date(last_year, 5, 31)
+
     params = {
         "latitude": latitude,
         "longitude": longitude,
@@ -55,11 +74,11 @@ def _typical_seasonal_rainfall(latitude, longitude, season, current_year):
                 first, last = date(year - 1, 11, 1), date(year, 3, 31)
             else:
                 first, last = date(year, 4, 1), date(year, 5, 31)
-            value = sum(
+            total = sum(
                 amount for day, amount in day_values.items()
                 if first <= date.fromisoformat(day) <= last
             )
-            totals.append(value)
+            totals.append(total)
         if not totals:
             return None
         return round(statistics.mean(totals), 1)
@@ -97,7 +116,7 @@ def get_location_weather(latitude, longitude):
             "rain_probability": rain_chance[index] if index < len(rain_chance) else None,
         })
 
-    typical_rain = _typical_seasonal_rainfall(latitude, longitude, season, now.year)
+    typical_rain = _typical_seasonal_rainfall(latitude, longitude, season, now.year, now.month)
     return {
         "latitude": round(latitude, 4),
         "longitude": round(longitude, 4),
