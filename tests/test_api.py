@@ -275,6 +275,29 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(response.get_json()["sources"][0]["url"], "https://icar.gov.in/")
         mocked_answer.assert_called_once()
 
+    @patch("app.ask_farming_assistant")
+    @patch("app.is_configured", return_value=True)
+    def test_chat_maps_provider_quota_to_specific_error(self, configured, mocked_answer):
+        from ai_assistant import AssistantQuotaError
+        mocked_answer.side_effect = AssistantQuotaError("API quota reached.")
+        response = self.client.post("/api/chat", json={
+            "message": "Why Ragi?", "language": "en",
+            "farm_details": self.valid_payload(), "history": []
+        })
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.get_json()["code"], "AI_QUOTA_LIMIT")
+
+    @patch("app.ask_farming_assistant")
+    @patch("app.is_configured", return_value=True)
+    def test_chat_maps_rate_limit_to_specific_error(self, configured, mocked_answer):
+        from ai_assistant import AssistantRateLimitError
+        mocked_answer.side_effect = AssistantRateLimitError("Rate limit reached.")
+        response = self.client.post("/api/chat", json={
+            "message": "Why Ragi?", "language": "en",
+            "farm_details": self.valid_payload(), "history": []
+        })
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(response.get_json()["code"], "AI_RATE_LIMITED")
 
     def test_chat_farm_form_is_inside_chat_popup(self):
         response = self.client.get("/")

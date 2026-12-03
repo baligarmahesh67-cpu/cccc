@@ -36,6 +36,8 @@
       thinking:'Checking agricultural information…',
       failed:'I could not complete that request. Please try again.',
       noKey:'The chatbot interface is available, but its AI key is not configured. The site owner must add OPENAI_API_KEY in Render → Environment.',
+      quotaError:'The OpenAI API project has reached its available quota or spending limit. Check API Billing and Limits. ChatGPT subscriptions and API billing are separate. After resolving the limit, submit again.',
+      rateLimitError:'The OpenAI API is receiving requests too quickly. Wait about a minute, then try again once. Avoid repeated submissions.',
       sources:'Sources', areaHelp:'Enter the farm area in hectares (optional).'
     },
     kn: {
@@ -59,6 +61,8 @@
       thinking:'ಕೃಷಿ ಮಾಹಿತಿಯನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…',
       failed:'ಈ ಪ್ರಶ್ನೆಗೆ ಉತ್ತರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
       noKey:'ಚಾಟ್‌ಬಾಟ್ ವಿನ್ಯಾಸ ಲಭ್ಯವಿದೆ, ಆದರೆ AI ಕೀ ಹೊಂದಿಸಲಾಗಿಲ್ಲ. ವೆಬ್‌ಸೈಟ್ ನಿರ್ವಾಹಕರು Render → Environment ನಲ್ಲಿ OPENAI_API_KEY ಸೇರಿಸಬೇಕು.',
+      quotaError:'OpenAI API ಬಳಕೆಯ ಕ್ರೆಡಿಟ್ ಅಥವಾ ಖರ್ಚಿನ ಮಿತಿ ತಲುಪಿದೆ. API Billing ಮತ್ತು Limits ಪರಿಶೀಲಿಸಿ. ChatGPT ಚಂದಾದಾರಿಕೆ ಮತ್ತು API ಬಿಲ್ಲಿಂಗ್ ಬೇರೆ ಬೇರೆ. ಮಿತಿಯನ್ನು ಸರಿಪಡಿಸಿದ ನಂತರ ಮತ್ತೆ ಸಲ್ಲಿಸಿ.',
+      rateLimitError:'OpenAI API ಗೆ ತುಂಬಾ ವೇಗವಾಗಿ ವಿನಂತಿಗಳು ಹೋಗುತ್ತಿವೆ. ಸುಮಾರು ಒಂದು ನಿಮಿಷ ಕಾಯ್ದು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ. ಪದೇಪದೇ ಸಲ್ಲಿಸಬೇಡಿ.',
       sources:'ಮೂಲಗಳು', areaHelp:'ಹೊಲದ ವಿಸ್ತೀರ್ಣವನ್ನು ಹೆಕ್ಟೇರ್‌ನಲ್ಲಿ ನಮೂದಿಸಿ (ಐಚ್ಛಿಕ).'
     }
   };
@@ -212,6 +216,8 @@
       const data = await response.json();
       if (!response.ok) {
         if (data.code === 'AI_NOT_CONFIGURED') throw new Error(t('noKey'));
+        if (data.code === 'AI_QUOTA_LIMIT') throw new Error(t('quotaError'));
+        if (data.code === 'AI_RATE_LIMITED') throw new Error(t('rateLimitError'));
         throw new Error(data.error || t('failed'));
       }
       pending.remove();

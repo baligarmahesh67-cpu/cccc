@@ -6,7 +6,14 @@ import os
 from flask import Flask, jsonify, render_template, request
 from werkzeug.exceptions import RequestEntityTooLarge
 
-from ai_assistant import AssistantNotConfigured, AssistantServiceError, ask_farming_assistant, is_configured
+from ai_assistant import (
+    AssistantNotConfigured,
+    AssistantQuotaError,
+    AssistantRateLimitError,
+    AssistantServiceError,
+    ask_farming_assistant,
+    is_configured,
+)
 from recommender import InputValidationError, recommend_crops
 from weather_service import WeatherServiceError, get_location_weather
 
@@ -143,6 +150,10 @@ def api_chat():
         return jsonify({"reply": reply, "sources": sources}), 200
     except AssistantNotConfigured as exc:
         return jsonify({"error": str(exc), "code": "AI_NOT_CONFIGURED"}), 503
+    except AssistantQuotaError as exc:
+        return jsonify({"error": str(exc), "code": "AI_QUOTA_LIMIT"}), 503
+    except AssistantRateLimitError as exc:
+        return jsonify({"error": str(exc), "code": "AI_RATE_LIMITED"}), 429
     except AssistantServiceError as exc:
         return jsonify({"error": str(exc), "code": "AI_PROVIDER_ERROR"}), 502
 

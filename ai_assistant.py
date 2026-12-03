@@ -13,6 +13,14 @@ class AssistantServiceError(RuntimeError):
     """Raised when the AI provider cannot return a response."""
 
 
+class AssistantQuotaError(AssistantServiceError):
+    """Raised when the API project has exhausted quota or a spend limit."""
+
+
+class AssistantRateLimitError(AssistantServiceError):
+    """Raised when the API project is temporarily sending requests too quickly."""
+
+
 def is_configured():
     return bool(os.environ.get("OPENAI_API_KEY", "").strip())
 
@@ -40,6 +48,46 @@ def _extract_reply_and_sources(payload):
     if not reply:
         raise AssistantServiceError("The AI service returned an empty answer.")
     return reply, sources[:6]
+
+
+def raise_for_provider_429(exc):
+    """Translate OpenAI's 429 error body into a useful quota or rate-limit error."""
+    try:
+        body = exc.read(8192)
+        payload = json.loads(body.decode("utf-8")) if body else {}
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, AttributeError):
+        payload = {}
+
+    error = payload.get("error", {}) if isinstance(payload, dict) else {}
+    if not isinstance(error, dict):
+        error = {}
+
+    code = str(error.get("code") or "").strip().lower()
+    error_type = str(error.get("type") or "").strip().lower()
+    message = str(error.get("message") or "").strip().lower()
+
+    quota_codes = {
+        "insufficient_quota",
+        "credit_balance_exhausted",
+        "organization_usage_limit_exceeded",
+        "organization_spend_limit_exceeded",
+        "project_spend_limit_exceeded",
+        "api_key_spend_limit_exceeded",
+        "billing_hard_limit_reached",
+    }
+    if code in quota_codes or error_type == "insufficient_quota" or "exceeded your current quota" in message:
+        raise AssistantQuotaError(
+            "OpenAI API quota or spending limit reached. Check the API organization's billing balance and the organization/project spend limits. ChatGPT subscriptions and API billing are separate. After the limit is resolved, retry."
+        ) from None
+
+    if code == "rate_limit_exceeded" or "rate limit" in message or error_type in {"requests", "tokens"}:
+        raise AssistantRateLimitError(
+            "OpenAI API request/token rate limit reached. Wait briefly before trying again, and avoid repeated submissions. If it continues, check the model's rate limits for this API project."
+        ) from None
+
+    raise AssistantServiceError(
+        "OpenAI returned HTTP 429, but did not identify whether this is a quota or request-rate limit. Check the API organization's billing, usage and Limits pages."
+    ) from None
 
 
 def ask_farming_assistant(message, language, farm_details, weather_context, crop_comparison, history, safety_identifier=None):
@@ -119,7 +167,7 @@ def ask_farming_assistant(message, language, farm_details, weather_context, crop
         if exc.code in (401, 403):
             raise AssistantServiceError("The AI provider rejected its API key or model access. Check the OpenAI key and model setting in Render.") from None
         if exc.code == 429:
-            raise AssistantServiceError("The AI service is temporarily rate-limited or out of API quota. Check provider usage and try again.") from None
+            raise_for_provider_429(exc)
         raise AssistantServiceError(f"The AI service returned an error (HTTP {exc.code}). Please try again.") from None
     except (URLError, TimeoutError):
         raise AssistantServiceError("The AI service could not be reached. Please try again.") from None

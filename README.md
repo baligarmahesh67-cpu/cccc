@@ -78,3 +78,7 @@ To enable live AI answers, add OPENAI_API_KEY as a secret environment variable i
 
 ## Water-demand indicator
 Crop cards include a visible bar and an illustrative relative water-demand index range (for example, 30–40% or 85–100%) alongside a qualitative water category. This is a prototype comparison scale only, not the actual percentage of a crop's total water use, not litres or mm, and not an irrigation schedule. FAO explains that crop water needs vary with climate, crop type and growth stage; crop evapotranspiration is commonly calculated as ETc = Kc × ETo. A location- and growth-stage-specific irrigation estimate requires additional agronomic inputs and validated data.
+
+
+## Troubleshooting AI API HTTP 429 errors
+The chatbot now distinguishes API quota/spend-limit failures from temporary request/token rate limits by reading the provider's structured error code. For quota errors, check the API organization's prepaid credit balance and organization/project/API-key spend limits. For rate-limit errors, reduce request bursts and wait before retrying. ChatGPT subscriptions and API Platform billing are separate. The chatbot does not retry 429 requests automatically, to avoid repeated cost or quota-consuming requests.
