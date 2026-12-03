@@ -340,7 +340,7 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         body = response.get_json()
         self.assertEqual(body["mode"], "local_fallback")
-        self.assertIn("four highest-ranked suitable crops", body["reply"])
+        self.assertIn("four leading crop options", body["reply"])
         self.assertTrue(body["sources"])
 
     @patch("app.ask_farming_assistant")
