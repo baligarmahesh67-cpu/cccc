@@ -83,11 +83,11 @@ def ask_farming_assistant(message, language, farm_details, weather_context, crop
     safe_history.append({"role": "user", "content": message[:1200]})
 
     request_body = {
-        "model": os.environ.get("OPENAI_MODEL", "gpt-5.6"),
+        "model": os.environ.get("OPENAI_MODEL", "gpt-6.2-sol"),
         "instructions": instructions,
         "input": safe_history,
         "tools": [{"type": "web_search"}],
-        "reasoning": {"effort": "low", "context": "current_turn"},
+        "reasoning": {"effort": "low"},
         "max_output_tokens": 700,
         "safety_identifier": safety_identifier,
         "store": False,
