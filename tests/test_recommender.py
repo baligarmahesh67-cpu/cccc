@@ -27,13 +27,10 @@ class RecommenderTests(unittest.TestCase):
     def test_result_shape_and_explanations(self):
         result = recommend_crops(self.valid())[0]
         expected = {
-            "name",
-            "match_score",
-            "description",
-            "reasons",
-            "evidence",
-            "source",
-            "prototype_rainfall_band_mm",
+            "name", "name_kn", "match_score", "description", "description_kn",
+            "reasons", "reasons_kn", "evidence", "source", "prototype_rainfall_band_mm",
+            "duration_days", "duration_kn", "water_need", "water_need_kn",
+            "maintenance", "maintenance_kn", "image_url", "image_credit_url", "image_credit",
         }
         self.assertEqual(set(result), expected)
         self.assertIsInstance(result["match_score"], int)

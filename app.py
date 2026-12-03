@@ -1,30 +1,55 @@
 """Flask application for the Basic Crop Recommendation System."""
+import math
 import os
 
 from flask import Flask, jsonify, render_template, request
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from recommender import InputValidationError, recommend_crops
+from weather_service import WeatherServiceError, get_location_weather
 
 app = Flask(__name__)
-# Flask 3 stores JSON settings on app.json; JSON_SORT_KEYS is kept for older
-# Flask releases but is no longer read by current versions.
 app.config["JSON_SORT_KEYS"] = False
 app.json.sort_keys = False
-app.config["MAX_CONTENT_LENGTH"] = 16 * 1024  # Keep the small JSON API request bounded.
+app.config["MAX_CONTENT_LENGTH"] = 32 * 1024
+
+
+def _save_history(payload, results):
+    """Save only after explicit opt-in. Exact GPS coordinates are never stored."""
+    url = os.environ.get("SUPABASE_URL")
+    key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
+    if not url or not key:
+        return False, "Supabase is not configured yet. Your recommendation was not saved."
+    try:
+        from supabase import create_client
+
+        client = create_client(url, key)
+        row = {
+            "soil_type": payload["soil_type"],
+            "season": payload["season"],
+            "rainfall_mm": float(payload["rainfall_mm"]),
+            "water_availability": payload["water_availability"],
+            "farm_area_ha": payload.get("farm_area_ha"),
+            "language": payload.get("language", "en"),
+            "recommendations": results,
+        }
+        client.table("recommendation_history").insert(row).execute()
+        return True, "Recommendation history saved."
+    except Exception:
+        app.logger.exception("Could not save opted-in recommendation history")
+        return False, "Could not save history. The crop recommendations are still available."
 
 
 @app.after_request
 def add_security_headers(response):
-    """Add safe browser defaults to every response."""
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-    response.headers.setdefault("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
+    response.headers.setdefault("Permissions-Policy", "geolocation=(self), camera=(), microphone=()")
     response.headers.setdefault(
         "Content-Security-Policy",
         "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-        "img-src 'self' data:; font-src 'self'; connect-src 'self'; "
+        "img-src 'self' https: data:; font-src 'self'; connect-src 'self'; "
         "frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
     )
     if request.path.startswith("/api/"):
@@ -42,24 +67,50 @@ def health():
     return jsonify({"status": "ok", "service": "basic-crop-recommendation"}), 200
 
 
+@app.post("/api/weather")
+def api_weather():
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Send latitude and longitude as JSON."}), 400
+    try:
+        latitude = float(payload.get("latitude"))
+        longitude = float(payload.get("longitude"))
+        if not math.isfinite(latitude) or not math.isfinite(longitude):
+            raise ValueError
+        if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
+            raise ValueError
+    except (TypeError, ValueError):
+        return jsonify({"error": "A valid GPS latitude and longitude are required."}), 400
+    try:
+        return jsonify(get_location_weather(latitude, longitude)), 200
+    except WeatherServiceError as exc:
+        return jsonify({"error": str(exc)}), 502
+
+
 @app.post("/api/recommend")
 def api_recommend():
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
         return jsonify({"error": "Send the form values as a JSON object."}), 400
-
     try:
-        results = recommend_crops(payload)
+        results = recommend_crops(payload, limit=4)
     except InputValidationError as exc:
         return jsonify({"error": str(exc)}), 400
+
+    history_saved = False
+    history_message = ""
+    if payload.get("save_history") is True:
+        history_saved, history_message = _save_history(payload, results)
 
     return jsonify({
         "recommendations": results,
         "count": len(results),
+        "history_saved": history_saved,
+        "history_message": history_message,
         "notice": (
-            "Educational screening only. Confirm crop variety, sowing date, soil test, "
-            "local weather and district-specific advice with your Krishi Vigyan Kendra "
-            "or agriculture department before planting."
+            "Educational screening only. The score is a rule-based match score, not a probability or yield forecast. "
+            "Crop duration and water labels are approximate profile guidance. Confirm variety, sowing date, soil test, "
+            "local weather and district-specific advice with your Krishi Vigyan Kendra or agriculture department."
         ),
     }), 200
 
@@ -80,10 +131,9 @@ def method_not_allowed(_error):
 
 @app.errorhandler(RequestEntityTooLarge)
 def request_too_large(_error):
-    return jsonify({"error": "Request body is too large. Send only the four form values."}), 413
+    return jsonify({"error": "Request body is too large."}), 413
 
 
 if __name__ == "__main__":
-    # Local development only. Render uses Gunicorn (see render.yaml).
     port = int(os.environ.get("PORT", "5000"))
     app.run(host="0.0.0.0", port=port, debug=False)

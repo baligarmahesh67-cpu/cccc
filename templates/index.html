@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="A basic educational crop recommendation system using soil type, season, rainfall and water availability.">
+  <meta name="description" content="CropWise provides preliminary crop suggestions using soil, seasonal rainfall and local weather context.">
   <meta name="theme-color" content="#1f6846">
   <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
   <title>CropWise | Basic Crop Recommendation</title>
@@ -12,124 +12,140 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="/" aria-label="CropWise home"><span class="brand-mark" aria-hidden="true">&#127793;</span><span>CropWise</span></a>
-    <span class="top-label">BASIC CROP RECOMMENDATION SYSTEM</span>
+    <a class="brand" href="/" aria-label="CropWise home"><span class="brand-mark" aria-hidden="true">🌱</span><span>CropWise</span></a>
+    <div class="top-actions">
+      <span class="top-label" data-i18n="systemName">BASIC CROP RECOMMENDATION SYSTEM</span>
+      <label class="language-picker"><span class="sr-only" data-i18n="language">Language</span>
+        <select id="language-select" aria-label="Language">
+          <option value="en">English</option>
+          <option value="kn">ಕನ್ನಡ</option>
+        </select>
+      </label>
+    </div>
   </header>
 
   <main>
     <section class="hero">
       <div class="hero-copy">
-        <p class="eyebrow">SMARTER CROP PLANNING</p>
-        <h1>Find crops that fit<br><span>your field.</span></h1>
-        <p class="hero-description">Enter four farm conditions to see a rule-based shortlist of crop options and why they matched.</p>
-        <div class="hero-points"><span>&#10003; Simple inputs</span><span>&#10003; Explainable results</span><span>&#10003; Mobile friendly</span></div>
+        <p class="eyebrow" data-i18n="heroEyebrow">SMARTER CROP PLANNING</p>
+        <h1 data-i18n="heroTitle">Find crops that fit<br><span>your field.</span></h1>
+        <p class="hero-description" data-i18n="heroDescription">Get a local weather view and a simple shortlist of crops that match your farm conditions.</p>
+        <div class="hero-points">
+          <span data-i18n="heroPoint1">✓ English and Kannada</span>
+          <span data-i18n="heroPoint2">✓ Local weather context</span>
+          <span data-i18n="heroPoint3">✓ Clear crop guidance</span>
+        </div>
       </div>
       <div class="hero-art" aria-hidden="true">
-        <div class="sun"></div>
-        <div class="hill hill-back"></div>
-        <div class="hill hill-front"></div>
-        <div class="plant plant-one">&#127793;</div>
-        <div class="plant plant-two">&#127806;</div>
+        <div class="sun"></div><div class="hill hill-back"></div><div class="hill hill-front"></div>
+        <div class="plant plant-one">🌱</div><div class="plant plant-two">🌾</div>
+      </div>
+    </section>
+
+    <section class="weather-section">
+      <div class="weather-heading">
+        <div><p class="eyebrow" data-i18n="locationStep">LOCATION WEATHER</p><h2 data-i18n="weatherTitle">Check weather near your farm</h2>
+          <p class="section-intro" data-i18n="weatherIntro">Allow location access to view current conditions, a 7-day forecast and typical seasonal rainfall.</p></div>
+        <button class="location-button" id="location-button" type="button"><span aria-hidden="true">📍</span> <span data-i18n="useLocation">Use my location</span></button>
+      </div>
+      <p class="weather-status" id="weather-status" role="status" data-i18n="locationPrivacy">Your location is used only to request weather information. Exact GPS coordinates are not saved.</p>
+      <div class="weather-grid" id="weather-grid" hidden>
+        <article class="weather-card weather-current"><span class="weather-label" data-i18n="currentWeather">CURRENT WEATHER</span>
+          <strong id="current-temperature">—</strong><span id="weather-place" data-i18n="yourArea">Your area</span>
+          <div class="weather-mini"><span><b id="current-humidity">—</b><small data-i18n="humidity">Humidity</small></span><span><b id="current-rain">—</b><small data-i18n="rainNow">Rain now</small></span><span><b id="current-wind">—</b><small data-i18n="wind">Wind</small></span></div>
+        </article>
+        <article class="weather-card seasonal-card"><span class="weather-label" data-i18n="seasonalContext">SEASONAL CONTEXT</span>
+          <strong id="current-season">—</strong><span id="seasonal-rainfall">—</span><small data-i18n="fiveYearAverage">Average seasonal rainfall over the previous five completed years (when available).</small>
+        </article>
+      </div>
+      <div class="forecast-wrap" id="forecast-wrap" hidden>
+        <h3 data-i18n="sevenDayForecast">7-day forecast</h3><div class="forecast-list" id="forecast-list"></div>
       </div>
     </section>
 
     <section class="workspace" aria-label="Crop recommendation form and results">
       <div class="form-panel">
-        <div class="section-heading">
-          <div><p class="eyebrow">STEP 01</p><h2>Tell us about your farm</h2></div>
-          <span class="required-note">* Required</span>
-        </div>
+        <div class="section-heading"><div><p class="eyebrow" data-i18n="stepOne">STEP 01</p><h2 data-i18n="farmDetails">Tell us about your farm</h2></div><span class="required-note" data-i18n="required">* Required</span></div>
         <form id="recommend-form">
-          <label for="soil_type">Soil type <span aria-hidden="true">*</span></label>
-          <select id="soil_type" name="soil_type" required aria-required="true">
-            <option value="">Select soil type</option>
-            <option value="red">Red soil</option>
-            <option value="black">Black soil</option>
-            <option value="alluvial">Alluvial soil</option>
-            <option value="clay">Clay soil</option>
-            <option value="sandy">Sandy soil</option>
-            <option value="loamy">Loamy soil</option>
-            <option value="laterite">Laterite soil</option>
+          <label for="soil_type" data-i18n="soilLabel">Soil type *</label>
+          <select id="soil_type" name="soil_type" required>
+            <option value="" data-i18n="selectSoil">Select soil type</option>
+            <option value="red" data-i18n="redSoil">Red soil</option><option value="black" data-i18n="blackSoil">Black soil</option>
+            <option value="alluvial" data-i18n="alluvialSoil">Alluvial soil</option><option value="clay" data-i18n="claySoil">Clay soil</option>
+            <option value="sandy" data-i18n="sandySoil">Sandy soil</option><option value="loamy" data-i18n="loamySoil">Loamy soil</option>
+            <option value="laterite" data-i18n="lateriteSoil">Laterite soil</option>
           </select>
 
-          <label for="season">Growing season <span aria-hidden="true">*</span></label>
-          <select id="season" name="season" required aria-required="true">
-            <option value="">Select season</option>
-            <option value="Kharif">Kharif (monsoon)</option>
-            <option value="Rabi">Rabi (winter)</option>
-            <option value="Summer">Summer</option>
+          <label for="season" data-i18n="seasonLabel">Growing season *</label>
+          <select id="season" name="season" required>
+            <option value="" data-i18n="selectSeason">Select season</option>
+            <option value="Kharif" data-i18n="kharif">Kharif (monsoon)</option>
+            <option value="Rabi" data-i18n="rabi">Rabi (winter)</option>
+            <option value="Summer" data-i18n="summer">Summer</option>
           </select>
+          <p class="field-help" data-i18n="seasonHelp">Location can suggest the current season. Please confirm it for your crop cycle.</p>
 
-          <label for="rainfall_mm">Expected seasonal rainfall <span aria-hidden="true">*</span></label>
-          <div class="input-with-unit">
-            <input id="rainfall_mm" name="rainfall_mm" type="number" min="0" max="5000" step="1" inputmode="numeric" placeholder="e.g. 750" required aria-required="true" aria-describedby="rainfall-help">
-            <span aria-hidden="true">mm</span>
-          </div>
-          <p class="field-help" id="rainfall-help">Enter estimated rainfall for the crop season, not annual rainfall.</p>
+          <label for="rainfall_mm" data-i18n="rainfallLabel">Expected seasonal rainfall *</label>
+          <div class="input-with-unit"><input id="rainfall_mm" name="rainfall_mm" type="number" min="0" max="5000" step="0.1" inputmode="decimal" placeholder="e.g. 750" required><span>mm</span></div>
+          <p class="field-help" id="rainfall-help" data-i18n="rainfallHelp">Location may fill a five-year typical seasonal average. You can edit it using local information.</p>
 
-          <label for="water_availability">Water availability <span aria-hidden="true">*</span></label>
-          <select id="water_availability" name="water_availability" required aria-required="true">
-            <option value="">Select water availability</option>
-            <option value="low">Low (limited irrigation)</option>
-            <option value="moderate">Moderate</option>
-            <option value="high">High (reliable irrigation)</option>
+          <label for="water_availability" data-i18n="waterLabel">Water available for irrigation *</label>
+          <select id="water_availability" name="water_availability" required>
+            <option value="" data-i18n="selectWater">Select water availability</option>
+            <option value="low" data-i18n="lowWater">Low – limited irrigation</option>
+            <option value="moderate" data-i18n="moderateWater">Moderate</option>
+            <option value="high" data-i18n="highWater">High – reliable irrigation</option>
           </select>
+          <p class="field-help" data-i18n="waterHelp">GPS cannot detect your borewell, canal or irrigation supply. Please select this yourself.</p>
 
-          <button class="submit-button" id="submit-button" type="submit"><span>Get crop recommendations</span><span aria-hidden="true">&#8594;</span></button>
-          <p class="privacy-note">Your entries are processed for this result and are not saved to a database.</p>
+          <label for="farm_area_ha" data-i18n="areaLabel">Farm area (optional)</label>
+          <div class="input-with-unit"><input id="farm_area_ha" name="farm_area_ha" type="number" min="0.01" max="100000" step="0.01" placeholder="e.g. 1.5"><span>ha</span></div>
+          <p class="field-help" data-i18n="areaHelp">Enter the area in hectares. The current crop score does not change with farm size.</p>
+
+          <label class="consent-row"><input type="checkbox" id="save-history" name="save_history"><span data-i18n="saveHistory">Save my recommendation details in project history (optional)</span></label>
+          <button class="submit-button" id="submit-button" type="submit"><span data-i18n="recommendButton">Show my best 4 crops</span><span aria-hidden="true">→</span></button>
+          <p class="privacy-note" data-i18n="privacyNote">Your details are processed for this result. History is saved only when you opt in and Supabase is configured.</p>
         </form>
       </div>
 
       <div class="results-panel" id="results" aria-live="polite">
-        <div class="results-empty" id="empty-state">
-          <div class="empty-icon" aria-hidden="true">&#127793;</div>
-          <p class="eyebrow">STEP 02</p>
-          <h2>Your crop matches will appear here</h2>
-          <p>Complete the four fields and select <strong>Get crop recommendations</strong> to view screening suggestions.</p>
-          <div class="mini-stats">
-            <div><strong>04</strong><span>Farm inputs</span></div>
-            <div><strong>08</strong><span>Crop profiles</span></div>
-            <div><strong>05</strong><span>Top matches</span></div>
-          </div>
+        <div class="results-empty" id="empty-state"><div class="empty-icon" aria-hidden="true">🌱</div><p class="eyebrow" data-i18n="stepTwo">STEP 02</p>
+          <h2 data-i18n="matchesAppear">Your best crop matches will appear here</h2>
+          <p data-i18n="completeForm">Complete the farm details and select Show my best 4 crops.</p>
+          <div class="mini-stats"><div><strong>04</strong><span data-i18n="farmInputs">Farm inputs</span></div><div><strong>08</strong><span data-i18n="cropProfiles">Crop profiles</span></div><div><strong>04</strong><span data-i18n="topMatches">Top matches</span></div></div>
         </div>
-        <div id="loading-state" class="loading-state" hidden>
-          <div class="spinner" aria-hidden="true"></div>
-          <p>Checking your farm conditions&hellip;</p>
-        </div>
+        <div id="loading-state" class="loading-state" hidden><div class="spinner" aria-hidden="true"></div><p data-i18n="checkingConditions">Checking your farm conditions…</p></div>
         <div id="error-state" class="error-state" role="alert" hidden></div>
         <div id="recommendation-state" hidden>
-          <div class="section-heading result-heading">
-            <div><p class="eyebrow">STEP 02</p><h2>Recommended crops</h2></div>
-            <span class="result-count" id="result-count"></span>
-          </div>
+          <div class="section-heading result-heading"><div><p class="eyebrow" data-i18n="stepTwo">STEP 02</p><h2 data-i18n="topCropRecommendations">Your best crop recommendations</h2></div><span class="result-count" id="result-count"></span></div>
           <div id="recommendation-list" class="recommendation-list"></div>
           <p class="result-notice" id="result-notice"></p>
-          <button class="reset-button" id="reset-button" type="button">&#8635; Change farm details</button>
+          <p class="history-message" id="history-message"></p>
+          <button class="reset-button" id="reset-button" type="button">↻ <span data-i18n="changeDetails">Change farm details</span></button>
         </div>
       </div>
     </section>
 
-    <section class="how-section">
-      <p class="eyebrow">HOW IT WORKS</p>
-      <h2>Four inputs. A clear recommendation.</h2>
+    <section class="how-section"><p class="eyebrow" data-i18n="howItWorks">HOW IT WORKS</p><h2 data-i18n="simpleSteps">Simple steps for crop planning</h2>
       <div class="steps">
-        <article><span>01</span><h3>Choose soil</h3><p>Select the soil type found in your field.</p></article>
-        <article><span>02</span><h3>Select season</h3><p>Choose Kharif, Rabi or Summer.</p></article>
-        <article><span>03</span><h3>Add rainfall &amp; water</h3><p>Enter expected seasonal rainfall and available water.</p></article>
-        <article><span>04</span><h3>Review matches</h3><p>Compare rule-based scores and the reasons behind them.</p></article>
+        <article><span>01</span><h3 data-i18n="stepLocation">Check local weather</h3><p data-i18n="stepLocationText">Allow location access to view local weather and seasonal rainfall context.</p></article>
+        <article><span>02</span><h3 data-i18n="stepSoil">Choose soil</h3><p data-i18n="stepSoilText">Select the soil type found in your field.</p></article>
+        <article><span>03</span><h3 data-i18n="stepWater">Confirm water</h3><p data-i18n="stepWaterText">Select the water available for irrigation and check the farm area if needed.</p></article>
+        <article><span>04</span><h3 data-i18n="stepReview">Review four crops</h3><p data-i18n="stepReviewText">Compare crop images, match scores and simple growing guidance.</p></article>
       </div>
     </section>
 
-    <section class="sources-section">
-      <h2>Reference material</h2>
-      <p>This demonstrator uses crop context from Indian Council of Agricultural Research (ICAR) publications. Soil and water preferences, numerical rainfall bands and 0&ndash;100 rule scores are editable prototype assumptions. Scores are not probabilities, yield forecasts or official crop thresholds.</p>
+    <section class="sources-section"><h2 data-i18n="referencesTitle">Agricultural references</h2>
+      <p data-i18n="referencesNote">Crop profiles and advice are a preliminary educational guide. Weather information is not a guarantee of future rainfall. Confirm planting decisions with local agricultural experts.</p>
       <ul>
-        <li><a href="https://www.icar.gov.in/en/node/17269" target="_blank" rel="noopener noreferrer">ICAR &mdash; Karnataka agriculture and important crops</a></li>
-        <li><a href="https://icar.gov.in/sites/default/files/2025-10/ICAR-En-Kharif-Agro-Advisories-for-Farmers-2025.pdf" target="_blank" rel="noopener noreferrer">ICAR &mdash; Kharif Agro-Advisories for Farmers 2025 (PDF)</a></li>
+        <li><a href="https://www.icar.gov.in/en/node/17269" target="_blank" rel="noopener noreferrer">ICAR – Karnataka agriculture and important crops</a></li>
+        <li><a href="https://icar.gov.in/sites/default/files/2025-10/ICAR-En-Kharif-Agro-Advisories-for-Farmers-2025.pdf" target="_blank" rel="noopener noreferrer">ICAR – Kharif Agro-Advisories for Farmers 2025</a></li>
+        <li><a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener noreferrer">Open-Meteo – Weather API documentation</a></li>
       </ul>
     </section>
   </main>
 
-  <footer><span>CropWise &middot; Academic project prototype</span><span>Verify final decisions with local agricultural experts.</span></footer>
+  <dialog id="crop-dialog" class="crop-dialog"><button class="dialog-close" id="dialog-close" type="button" aria-label="Close">×</button><img id="dialog-image" alt=""><p id="dialog-caption"></p></dialog>
+  <footer><span>CropWise · <span data-i18n="academicPrototype">Academic project prototype</span></span><span data-i18n="expertAdvice">Verify final decisions with local agricultural experts.</span></footer>
 </body>
 </html>

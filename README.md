@@ -1,180 +1,72 @@
-# Basic Crop Recommendation System
+# CropWise – Basic Crop Recommendation System
 
-A small educational web application. Users enter soil type, growing season,
-expected seasonal rainfall and water availability. A Flask backend validates
-the inputs and returns a ranked list of crop profiles with a transparent
-explanation for each match.
+CropWise is an educational web application that ranks preliminary crop options using soil type, growing season, typical seasonal rainfall and irrigation-water availability. It includes English/Kannada UI text, browser location permission, a local 7-day weather forecast, a five-year historical seasonal-rainfall estimate, crop photographs and short crop guidance.
 
 ## Technology
+- Front end: HTML, CSS and vanilla JavaScript
+- Back end: Python 3 + Flask
+- Recommendation logic: transparent rule-based scoring
+- Weather provider: Open-Meteo forecast and archive APIs
+- Optional database: Supabase (PostgreSQL)
+- Hosting: Render
+- Source control and CI: GitHub and GitHub Actions
 
-- Frontend: HTML, CSS and vanilla JavaScript
-- Backend: Python 3 + Flask
-- Recommendation logic: editable rule-based scoring (`recommender.py`)
-- Hosting: Render (configuration in `render.yaml`)
-- Tests: Python `unittest` with a GitHub Actions workflow
+## User features
+- English is the default language; Kannada can be selected.
+- Use my location asks the browser for permission. Coordinates are sent to the Flask weather endpoint and are not persisted.
+- Current temperature, humidity, precipitation, wind, a 7-day forecast and a five-year typical seasonal-rainfall estimate are displayed when available.
+- The season is suggested from the current calendar month; farmers should confirm the crop cycle.
+- Soil type and irrigation-water availability remain user inputs because GPS cannot measure soil properties or identify a borewell, canal or irrigation access.
+- Farm area in hectares is optional. It is recorded only in opted-in Supabase history; it does not currently change crop scores or calculate input quantities.
+- Results are limited to the best four crops. A crop image opens in a larger dialog.
+- Crop cards show match score, reasons, an approximate growing-duration range, qualitative water-need label and brief maintenance tips in English or Kannada.
+- History is saved only when the user explicitly checks the optional consent box and Supabase credentials are configured.
 
-## Features
+## Weather data
+The application calls the Open-Meteo Forecast API for current conditions and a daily 7-day forecast. It calls the Open-Meteo Historical Weather API for precipitation sums over the previous five completed years for the current suggested season.
 
-- Responsive form for the four required parameters
-- Client-side required-field checks and server-side validation
-- JSON API endpoint: `POST /api/recommend`
-- Ranked recommendations with a transparent 0-100 rule-based score
-- Health endpoint: `GET /health`
-- Agricultural reference links shown with the results
-- Accessible loading, error and empty states with safe text rendering
-- No credentials, paid APIs or database required
+The historical seasonal rainfall is an average estimate, not a guarantee for the coming growing season. When archive data are unavailable, the user must enter a local seasonal estimate. Weather is not used to infer soil type, irrigation infrastructure or the precise farm boundary.
 
-## Run locally (Windows PowerShell)
-
-```powershell
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-python app.py
-```
-
-Open http://127.0.0.1:5000 in your browser.
-
-## Run locally (macOS / Linux)
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-python app.py
-```
-
-Open http://127.0.0.1:5000 in your browser.
-
-## Run tests
-
-```bash
-python -m unittest discover -s tests -v
-```
-
-Optional syntax checks:
-
-```bash
-python -m compileall -q app.py recommender.py crop_data.py tests
-node --check static/js/app.js
-```
-
-## API example
-
-Request:
-
-```http
-POST /api/recommend
-Content-Type: application/json
-```
-
-```json
-{
-  "soil_type": "red",
-  "season": "Kharif",
-  "rainfall_mm": 700,
-  "water_availability": "low"
-}
-```
-
-The response contains `recommendations`, `count` and an agricultural-use
-notice. Invalid input, including non-finite rainfall values, returns HTTP 400
-with an `error` message. Oversized or unreadable request bodies also return a
-JSON error. The browser renders server-provided text with `textContent`, not
-`innerHTML`, and handles unreadable API responses.
-
-## Deploy to Render
-
-1. Push this project to the GitHub repository on the `main` branch.
-2. In Render, create or update the **basic-crop-recommendation** web service
-   from this repository. A Blueprint deployment can read `render.yaml`.
-3. Use these settings if configuring the service manually:
-   - Runtime: Python
-   - Build command: `pip install -r requirements.txt`
-   - Start command: `gunicorn app:app --bind 0.0.0.0:$PORT`
-   - Health check path: `/health`
-4. Deploy, then open the generated URL.
-5. Check `<render-url>/health` returns `{"status":"ok", ...}` and submit the
-   form on the home page.
-
-No environment variables or database are required by this version. Render
-supplies the `PORT` environment variable; Gunicorn binds to it explicitly.
-
-## Recommendation logic and limits
-
-The rule-based score is composed of:
-
+## Recommendation logic
 | Rule | Maximum points |
 |---|---:|
 | Soil profile match | 35 |
 | Season profile match | 25 |
 | Rainfall-band proximity | 25 |
 | Water-level profile match | 15 |
-| **Total** | **100** |
+| Total | 100 |
 
-This is a classroom ranking score, not a probability, yield forecast or
-scientifically validated measure of farm success. The API returns up to five
-results by default; the internal result limit is restricted to 1-10. A crop is
-omitted only when neither its soil profile nor its season matches. Profiles and
-score weights can be edited in `crop_data.py` and `recommender.py`.
+This is a match score, not a percentage probability of crop success, yield prediction or official agronomic threshold. The numerical rainfall bands and soil/water preferences are prototype assumptions. Only the best four eligible profiles are returned by default.
 
-**Important limitation:** the rainfall bands, soil preferences, water-level
-preferences and 0-100 scores in `crop_data.py` are prototype screening
-assumptions for demonstrating the algorithm. They are not official ICAR
-thresholds or a validated agronomic model. The ICAR references support the
-inclusion of crops and selected regional context; they do not validate every
-soil/water mapping or score used by this demo. Crop suitability depends on
-district, agro-climatic zone, soil depth and test results, variety, sowing date,
-drainage, actual rainfall distribution, irrigation and local pest/disease
-risks. Do not make a real planting decision from this classroom prototype
-alone. Confirm local advice with the relevant Krishi Vigyan Kendra (KVK), State
-Agricultural University or agriculture department.
+Growing-duration ranges and care notes are approximate educational guidance. The qualitative water label reflects the stored crop profile; it is not a measured irrigation-volume calculation. Confirm decisions with the local Krishi Vigyan Kendra (KVK), State Agricultural University or agriculture department.
 
-## Agricultural references
+## Supabase setup (optional)
+1. Create a Supabase project.
+2. Open the SQL Editor and run the file supabase/schema.sql.
+3. In Render, add the environment variables SUPABASE_URL (your project URL) and SUPABASE_SERVICE_ROLE_KEY (your service-role secret).
+4. Never add the service-role key to JavaScript, HTML, GitHub or a public environment file. Keep it only in Render's secret environment-variable settings.
+5. History inserts occur only after explicit user opt-in. Exact GPS coordinates are not stored. Row-level security is enabled; no anonymous user policies are created.
 
-1. ICAR, *Karnataka* - state profile and important crops:
-   <https://www.icar.gov.in/en/node/17269>
-2. ICAR, *Kharif Agro-Advisories for Farmers 2025* (PDF, Karnataka section):
-   <https://icar.gov.in/sites/default/files/2025-10/ICAR-En-Kharif-Agro-Advisories-for-Farmers-2025.pdf>
+Without these environment variables, the website still works; optional history saving reports that Supabase is not configured. No Supabase credentials have been committed.
 
-The data profiles are a limited educational selection, not a complete national
-crop database.
+## Local setup
+Create and activate a Python virtual environment, install requirements.txt, then run python app.py. Open http://127.0.0.1:5000. Browser geolocation normally requires HTTPS, so use the Render HTTPS URL to test the location feature on a phone.
 
-## Project structure
+## Run tests
+Run python -m unittest discover -s tests -v, python -m compileall -q app.py recommender.py crop_data.py crop_guidance.py weather_service.py tests, and node --check static/js/app.js.
 
-```text
-basic_crop_recommendation/
-|-- app.py
-|-- recommender.py
-|-- crop_data.py
-|-- requirements.txt
-|-- render.yaml
-|-- README.md
-|-- PROJECT_ARCHITECTURE.md
-|-- API_GUIDE.md
-|-- MANUAL_TEST_CASES.md
-|-- GITHUB_UPLOAD_GUIDE.md
-|-- DEPLOYMENT_CHECKLIST.md
-|-- .gitignore
-|-- templates/
-|   `-- index.html
-|-- static/
-|   |-- css/style.css
-|   |-- js/app.js
-|   `-- favicon.svg
-|-- tests/
-|   |-- test_recommender.py
-|   `-- test_api.py
-`-- .github/
-    `-- workflows/tests.yml
-```
+## API endpoints
+- GET / – website.
+- GET /health – service health.
+- POST /api/weather – validates coordinates and returns weather / historical rainfall data.
+- POST /api/recommend – validates farm data and returns up to four ranked crops.
 
-## Security notes
+## Render deployment
+The repository is linked to the Render web service. Build command: pip install -r requirements.txt. Start command: gunicorn app:app --bind 0.0.0.0:$PORT. Health check: /health. Pushes to main trigger deployment.
 
-- No secrets, API keys, passwords or personal data are stored in the repository.
-- `.venv/`, `.env` files, caches and compiled Python files are ignored by Git.
-- Flask debug mode is disabled; Render runs the app with Gunicorn.
-- Responses include basic security headers and API responses are not cached.
-- Input is validated on both the client and the server.
+## References
+- Open-Meteo Forecast API: https://open-meteo.com/en/docs
+- Open-Meteo Historical Weather API: https://open-meteo.com/en/docs/historical-weather-api
+- ICAR Karnataka agriculture and important crops: https://www.icar.gov.in/en/node/17269
+- ICAR Kharif Agro-Advisories for Farmers 2025: https://icar.gov.in/sites/default/files/2025-10/ICAR-En-Kharif-Agro-Advisories-for-Farmers-2025.pdf
+- Supabase Python client: https://supabase.com/docs/reference/python/introduction

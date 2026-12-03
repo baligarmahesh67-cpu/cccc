@@ -31,7 +31,8 @@ class ApiTests(unittest.TestCase):
         self.assertIn("/static/css/style.css", body)
         self.assertIn("/static/js/app.js", body)
         self.assertIn("/static/favicon.svg", body)
-        self.assertIn("not probabilities", body)
+        self.assertIn('id="location-button"', body)
+        self.assertIn('id="language-select"', body)
         self.assertNotIn("\ufffd", body)
 
     def test_health(self):
@@ -84,6 +85,13 @@ class ApiTests(unittest.TestCase):
         finally:
             response.close()
 
+
+    def test_weather_endpoint_rejects_invalid_coordinates(self):
+        for payload in ({}, {"latitude": 91, "longitude": 0}, {"latitude": 12, "longitude": 181}):
+            response = self.client.post("/api/weather", json=payload)
+            self.assertEqual(response.status_code, 400)
+            self.assertIn("error", response.get_json())
+
     def test_recommendation_endpoint(self):
         response = self.client.post("/api/recommend", json=self.valid_payload())
         self.assertEqual(response.status_code, 200)
@@ -96,7 +104,7 @@ class ApiTests(unittest.TestCase):
         self.assertIn("match_score", first)
         self.assertIn("reasons", first)
         self.assertIn("source", first)
-        self.assertLessEqual(body["count"], 5)
+        self.assertLessEqual(body["count"], 4)
 
     def test_recommendation_order_is_descending(self):
         response = self.client.post("/api/recommend", json=self.valid_payload())
@@ -184,7 +192,7 @@ class ApiTests(unittest.TestCase):
     def test_oversized_request_returns_json_413(self):
         response = self.client.post(
             "/api/recommend",
-            data="x" * (17 * 1024),
+            data="x" * (40 * 1024),
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 413)
@@ -214,7 +222,7 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(response.headers.get("X-Frame-Options"), "DENY")
         self.assertEqual(response.headers.get("Referrer-Policy"), "strict-origin-when-cross-origin")
         self.assertIn("default-src 'self'", response.headers.get("Content-Security-Policy", ""))
-        self.assertIn("geolocation=()", response.headers.get("Permissions-Policy", ""))
+        self.assertIn("geolocation=(self)", response.headers.get("Permissions-Policy", ""))
 
     def test_api_responses_are_not_cached(self):
         response = self.client.post("/api/recommend", json=self.valid_payload())
