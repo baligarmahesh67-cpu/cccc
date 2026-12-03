@@ -276,5 +276,27 @@ class ApiTests(unittest.TestCase):
         mocked_answer.assert_called_once()
 
 
+    def test_chat_farm_form_is_inside_chat_popup(self):
+        response = self.client.get("/")
+        body = response.get_data(as_text=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('id="chat-farm-form"', body)
+        self.assertIn('id="chat-soil_type"', body)
+        self.assertIn('id="chat-season"', body)
+        self.assertIn('id="chat-rainfall_mm"', body)
+        self.assertIn('id="chat-water_availability"', body)
+        self.assertIn('id="chat-farm_area_ha"', body)
+        self.assertIn('id="chat-submit-farm"', body)
+        self.assertNotIn('id="chat-analyze-farm"', body)
+
+    def test_chat_javascript_uses_submitted_chat_form(self):
+        response = self.client.get("/static/js/chatbot.js")
+        self.assertEqual(response.status_code, 200)
+        body = response.get_data(as_text=True)
+        self.assertIn("new FormData(farmEntryForm)", body)
+        self.assertIn("farm_details: activeFarm", body)
+        self.assertIn("function submitFarmDetails(event)", body)
+
+
 if __name__ == "__main__":
     unittest.main()
